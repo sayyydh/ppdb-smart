@@ -72,13 +72,14 @@ function current_user(): ?array
     return isset($_SESSION['user']) && is_array($_SESSION['user']) ? $_SESSION['user'] : null;
 }
 
-function require_user(?string $role = null): array
+function require_user(string|array|null $role = null): array
 {
     $user = current_user();
     if (!$user) {
         json_response(['error' => 'Silakan masuk terlebih dahulu.'], 401);
     }
-    if ($role !== null && $user['role'] !== $role) {
+    $allowedRoles = $role === null ? null : (is_array($role) ? $role : [$role]);
+    if ($allowedRoles !== null && !in_array($user['role'], $allowedRoles, true)) {
         json_response(['error' => 'Anda tidak memiliki izin untuk melakukan tindakan ini.'], 403);
     }
     return $user;

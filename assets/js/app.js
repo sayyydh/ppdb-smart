@@ -16,6 +16,7 @@
   })[value] || value;
   const badge = (value) => `<span class="status-badge status-${escapeHtml(value)}">${escapeHtml(labelStatus(value))}</span>`;
   const icon = (name) => `<i class="fa-solid ${name}" aria-hidden="true"></i>`;
+  const dashboardPage = () => state.user?.role === 'siswa' ? 'student' : 'admin';
 
   async function api(action, options = {}) {
     const headers = { ...(options.headers || {}) };
@@ -56,7 +57,7 @@
     }
     nav.innerHTML = `
       <span class="nav-user">${icon('fa-circle-user')} ${escapeHtml(state.user.name)}</span>
-      <a class="btn btn-primary btn-sm px-3" href="#" data-page="${state.user.role === 'admin' ? 'admin' : 'student'}">Dashboard</a>
+      <a class="btn btn-primary btn-sm px-3" href="#" data-page="${dashboardPage()}">Dashboard</a>
       <button class="btn btn-light btn-sm px-3" data-action="logout">Keluar</button>`;
   }
 
@@ -83,7 +84,7 @@
             <h1>Langkah awal untuk <span>masa depan</span> yang hebat.</h1>
             <p class="hero-lead">Daftar sekolah dengan proses yang lebih sederhana. Isi formulir, unggah berkas, dan pantau hasil seleksi dalam satu tempat.</p>
             <div class="hero-actions">
-              <a class="btn btn-primary btn-lg" href="#" data-page="${state.user ? (state.user.role === 'admin' ? 'admin' : 'student') : 'register'}">Mulai pendaftaran ${icon('fa-arrow-right')}</a>
+              <a class="btn btn-primary btn-lg" href="#" data-page="${state.user ? dashboardPage() : 'register'}">Mulai pendaftaran ${icon('fa-arrow-right')}</a>
               <a class="btn btn-link btn-lg" href="#requirements" data-page="home">Pelajari persyaratan</a>
             </div>
             <div class="hero-proof"><span class="proof-icon">${icon('fa-shield-halved')}</span><span><strong>Aman & transparan</strong><small>Proses pendaftaran online</small></span><span class="proof-divider"></span><span><strong>24/7</strong><small>Akses status pendaftaran</small></span></div>
@@ -113,7 +114,7 @@
           <div class="steps-grid"><div class="step-item"><span class="step-number">01</span><div class="step-icon">${icon('fa-user-plus')}</div><h3>Buat akun</h3><p>Daftar menggunakan email aktif dan buat kata sandi.</p></div><div class="step-item"><span class="step-number">02</span><div class="step-icon">${icon('fa-pen-to-square')}</div><h3>Lengkapi data</h3><p>Isi formulir pendaftaran dan unggah dokumen persyaratan.</p></div><div class="step-item"><span class="step-number">03</span><div class="step-icon">${icon('fa-bell')}</div><h3>Pantau hasil</h3><p>Cek proses verifikasi dan hasil seleksi lewat dashboard.</p></div></div>
         </div>
       </section>
-      <section class="cta-section"><div class="container cta-content"><div><span class="eyebrow">SIAP MEMULAI?</span><h2>Masa depanmu dimulai dari sini.</h2><p>Buat akun dan lengkapi pendaftaranmu dengan mudah.</p></div><a class="btn btn-light btn-lg" href="#" data-page="${state.user ? (state.user.role === 'admin' ? 'admin' : 'student') : 'register'}">Daftar sekarang ${icon('fa-arrow-right')}</a></div></section>`;
+      <section class="cta-section"><div class="container cta-content"><div><span class="eyebrow">SIAP MEMULAI?</span><h2>Masa depanmu dimulai dari sini.</h2><p>Buat akun dan lengkapi pendaftaranmu dengan mudah.</p></div><a class="btn btn-light btn-lg" href="#" data-page="${state.user ? dashboardPage() : 'register'}">Daftar sekarang ${icon('fa-arrow-right')}</a></div></section>`;
     document.title = 'PPDB Smart | Penerimaan Peserta Didik Baru';
   }
 
@@ -169,33 +170,61 @@
 
   function renderAdminDashboard() {
     const data = state.admin;
+    const role = state.user.role;
+    const isAdmin = role === 'admin';
     const apps = data.applications;
-    const docsByStudent = {};
-    data.documents.forEach((doc) => {
-      docsByStudent[doc.calon_siswa_id] = (docsByStudent[doc.calon_siswa_id] || 0) + 1;
-    });
+    const docsByStudent = Object.fromEntries(apps.map((app) => [app.id, Number(app.document_count || 0)]));
     main.innerHTML = `<section class="admin-wrap"><div class="container-fluid admin-container"><div class="dashboard-top"><div><span class="eyebrow">PANEL ADMINISTRATOR</span><h1>Dashboard PPDB</h1><p>Pantau pendaftaran dan kelola proses penerimaan siswa.</p></div><button class="btn btn-outline-primary" data-action="export">${icon('fa-download')} Unduh laporan CSV</button></div><div class="stats-grid">${adminStat('fa-users','Total pendaftar',data.stats.total,'blue')}${adminStat('fa-hourglass-half','Menunggu verifikasi',data.stats.menunggu,'orange')}${adminStat('fa-circle-check','Terverifikasi',data.stats.terverifikasi,'green')}${adminStat('fa-user-graduate','Diterima',data.stats.diterima,'purple')}</div><div class="admin-tabs"><button class="admin-tab active" data-action="tab" data-tab="applications">Pendaftar <span>${apps.length}</span></button><button class="admin-tab" data-action="tab" data-tab="documents">Verifikasi dokumen <span>${data.documents.filter((doc) => doc.status === 'menunggu').length}</span></button><button class="admin-tab" data-action="tab" data-tab="periods">Periode & kuota</button></div><section class="tab-panel active" id="tab-applications"><div class="table-card"><div class="table-toolbar"><div><span class="eyebrow">DATA PENDAFTAR</span><h3>Daftar calon siswa</h3></div><div class="table-controls"><input class="form-control" id="table-search" placeholder="Cari nama, NISN, nomor..." aria-label="Cari pendaftar"><select class="form-select" id="status-filter" aria-label="Filter status"><option value="">Semua status</option><option value="dikirim">Menunggu verifikasi</option><option value="terverifikasi">Terverifikasi</option><option value="diterima">Diterima</option><option value="ditolak">Perlu diperbaiki</option><option value="tidak_diterima">Tidak diterima</option></select></div></div><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Calon siswa</th><th>NISN</th><th>Jalur / periode</th><th>Dokumen</th><th>Status</th><th>Tanggal</th><th class="text-end">Aksi</th></tr></thead><tbody id="application-rows">${apps.map((app) => `<tr data-search="${escapeHtml(`${app.nama_lengkap} ${app.nisn} ${app.nomor_pendaftaran} ${app.email}`.toLowerCase())}" data-status="${escapeHtml(app.status)}"><td><div class="candidate-name">${escapeHtml(app.nama_lengkap)}</div><small>${escapeHtml(app.nomor_pendaftaran)}</small></td><td>${escapeHtml(app.nisn)}</td><td>${escapeHtml(app.jalur_nama)}<small class="d-block">${escapeHtml(app.periode_nama)}</small></td><td>${docsByStudent[app.id] || 0}/3</td><td>${badge(app.status)}</td><td>${dateText(app.dibuat_pada)}</td><td class="text-end text-nowrap"><button class="table-action" title="Edit data" data-action="edit-student" data-id="${app.id}">${icon('fa-pen')}</button>${app.status === 'dikirim' ? `<button class="table-action" title="Verifikasi pendaftaran" data-action="verify-student" data-id="${app.id}">${icon('fa-check')}</button>` : ''}<button class="table-action" title="Atur hasil seleksi" data-action="selection" data-id="${app.id}" data-name="${escapeHtml(app.nama_lengkap)}">${icon('fa-award')}</button><button class="table-action danger" title="Hapus" data-action="delete-student" data-id="${app.id}">${icon('fa-trash')}</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty-table">Belum ada pendaftar.</td></tr>'}</tbody></table></div><div class="table-footer"><span>Menampilkan <b id="visible-count">${apps.length}</b> dari ${apps.length} pendaftar</span><span>Gunakan tombol aksi untuk mengelola data.</span></div></div></section><section class="tab-panel" id="tab-documents"><div class="table-card"><div class="table-toolbar"><div><span class="eyebrow">PEMERIKSAAN BERKAS</span><h3>Verifikasi dokumen</h3></div><span class="text-muted small">Berkas menunggu pemeriksaan admin</span></div><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Calon siswa</th><th>Jenis dokumen</th><th>Nama berkas</th><th>Status</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody>${data.documents.map((doc) => `<tr><td>${escapeHtml(doc.nama_lengkap)}</td><td>${escapeHtml(docTypes[doc.jenis] || doc.jenis)}</td><td><a class="file-link" href="api/index.php?action=student/document&id=${doc.id}" target="_blank" rel="noopener">${escapeHtml(doc.nama_file)}</a></td><td>${badge(doc.status)}</td><td>${escapeHtml(doc.catatan || '-')}</td><td class="text-nowrap">${doc.status === 'menunggu' ? `<button class="btn btn-sm btn-outline-success" data-action="verify-doc" data-id="${doc.id}" data-status="disetujui" title="Setujui">${icon('fa-check')}</button> <button class="btn btn-sm btn-outline-danger" data-action="verify-doc" data-id="${doc.id}" data-status="ditolak" title="Tolak">${icon('fa-xmark')}</button>` : '—'}</td></tr>`).join('') || '<tr><td colspan="6" class="empty-table">Belum ada dokumen.</td></tr>'}</tbody></table></div></div></section><section class="tab-panel" id="tab-periods"><div class="admin-period-grid"><form class="panel-card period-form" data-form="period"><div class="panel-heading"><div><span class="eyebrow">PENGATURAN PPDB</span><h3>Buat periode & kuota</h3></div></div><label class="form-label">Nama periode</label><input class="form-control mb-3" name="nama" placeholder="PPDB Tahun Ajaran 2026/2027" required><div class="row g-3"><div class="col-md-6"><label class="form-label">Mulai</label><input type="datetime-local" name="mulai" class="form-control" required></div><div class="col-md-6"><label class="form-label">Selesai</label><input type="datetime-local" name="selesai" class="form-control" required></div></div><div class="row g-3 mt-1"><div class="col-md-6"><label class="form-label">Jalur</label><select class="form-select" name="jalur_id" required>${state.student.tracks.map((track) => `<option value="${track.id}">${escapeHtml(track.nama)}</option>`).join('')}</select></div><div class="col-md-6"><label class="form-label">Kuota jalur</label><input type="number" class="form-control" name="kuota" min="1" value="50" required></div></div><label class="form-label mt-3">Status periode</label><select class="form-select" name="status"><option value="nonaktif">Nonaktif</option><option value="aktif">Aktif (tutup periode aktif lain)</option></select><button class="btn btn-primary mt-4" type="submit">${icon('fa-floppy-disk')} Simpan periode</button></form><div class="panel-card"><div class="panel-heading"><div><span class="eyebrow">JADWAL TERDAFTAR</span><h3>Periode pendaftaran</h3></div></div><div class="period-list">${data.periods.map((period) => `<div class="period-row"><div><strong>${escapeHtml(period.nama)}</strong><small>${dateText(period.mulai)} – ${dateText(period.selesai)} · ${period.jumlah_pendaftar} pendaftar</small></div>${badge(period.status)}</div><button class="btn btn-sm btn-outline-primary mb-3" data-action="publish" data-id="${period.id}">${icon('fa-bullhorn')} Umumkan hasil periode</button>`).join('') || '<p class="text-muted">Belum ada periode.</p>'}</div><div class="quota-divider"></div><div class="panel-heading"><div><span class="eyebrow">KAPASITAS PENERIMAAN</span><h3>Kuota per jalur</h3></div></div><div class="quota-list">${data.quotas.map((quota) => `<div class="quota-row"><span>${escapeHtml(quota.jalur_nama)}<small>${escapeHtml(quota.periode_nama)}</small></span><span><b>${quota.terisi} / ${quota.kuota}</b><small>terisi / kuota</small></span><div class="quota-bar"><i style="width:${Math.min(100, Math.round(100 * quota.terisi / Math.max(1, quota.kuota)))}%"></i></div></div>`).join('') || '<p class="text-muted">Kuota belum diatur.</p>'}</div></div></div></section></div></section><div class="modal fade" id="edit-student-modal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content"><div class="modal-header"><div><span class="eyebrow">KELOLA DATA</span><h5 class="modal-title">Edit data calon siswa</h5></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div><form data-form="edit-student"><div class="modal-body" id="edit-student-body"></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button><button class="btn btn-primary" type="submit">Simpan perubahan</button></div></form></div></div></div>`;
     const periodForm = main.querySelector('[data-form="period"]');
-    const oldQuotaFields = periodForm.querySelector('select[name="jalur_id"]').closest('.row');
-    const quotaFields = document.createElement('div');
-    quotaFields.className = 'row g-3 mt-1';
-    state.student.tracks.forEach((track) => {
-      const column = document.createElement('div');
-      column.className = 'col-md-4';
-      const label = document.createElement('label');
-      label.className = 'form-label';
-      label.textContent = `Kuota ${track.nama}`;
-      const input = document.createElement('input');
-      input.type = 'number';
-      input.min = '0';
-      input.value = '50';
-      input.required = true;
-      input.name = `quota-${track.id}`;
-      input.className = 'form-control';
-      column.append(label, input);
-      quotaFields.append(column);
-    });
-    oldQuotaFields.replaceWith(quotaFields);
+    const dashboardHeading = {
+      admin: ['PANEL ADMINISTRATOR', 'Dashboard Admin', 'Kelola seluruh proses penerimaan siswa.'],
+      pegawai: ['PANEL PEGAWAI', 'Dashboard Pegawai', 'Periksa dokumen dan verifikasi pendaftaran calon siswa.'],
+      pengurus: ['PANEL PENGURUS', 'Dashboard Pengurus', 'Tinjau pendaftar terverifikasi dan kelola pengumuman hasil seleksi.'],
+    }[role];
+    main.querySelector('.dashboard-top .eyebrow').textContent = dashboardHeading[0];
+    main.querySelector('.dashboard-top h1').textContent = dashboardHeading[1];
+    main.querySelector('.dashboard-top p').textContent = dashboardHeading[2];
+    if (!isAdmin) {
+      main.querySelector('[data-action="export"]')?.remove();
+      main.querySelectorAll('[data-action="edit-student"], [data-action="delete-student"]').forEach((button) => button.remove());
+    }
+    if (role === 'pegawai') {
+      main.querySelectorAll('[data-action="selection"]').forEach((button) => button.remove());
+      main.querySelector('.admin-tab[data-tab="periods"]')?.remove();
+      main.querySelector('#tab-periods')?.remove();
+    } else if (role === 'pengurus') {
+      main.querySelectorAll('[data-action="verify-doc"], [data-action="verify-student"]').forEach((button) => button.remove());
+      main.querySelector('.admin-tab[data-tab="documents"]')?.remove();
+      main.querySelector('#tab-documents')?.remove();
+      if (periodForm) {
+        const note = document.createElement('div');
+        note.className = 'panel-card';
+        note.innerHTML = '<div class="panel-heading"><div><span class="eyebrow">HAK AKSES PENGURUS</span><h3>Pengelolaan periode</h3></div></div><p class="mb-0 text-muted">Anda dapat mengumumkan hasil seleksi. Pengaturan periode dan kuota dikelola oleh admin.</p>';
+        periodForm.replaceWith(note);
+      }
+    }
+    if (isAdmin && periodForm) {
+      const oldQuotaFields = periodForm.querySelector('select[name="jalur_id"]').closest('.row');
+      const quotaFields = document.createElement('div');
+      quotaFields.className = 'row g-3 mt-1';
+      state.student.tracks.forEach((track) => {
+        const column = document.createElement('div');
+        column.className = 'col-md-4';
+        const label = document.createElement('label');
+        label.className = 'form-label';
+        label.textContent = `Kuota ${track.nama}`;
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.min = '0';
+        input.value = '50';
+        input.required = true;
+        input.name = `quota-${track.id}`;
+        input.className = 'form-control';
+        column.append(label, input);
+        quotaFields.append(column);
+      });
+      oldQuotaFields.replaceWith(quotaFields);
+    }
     main.querySelectorAll('#application-rows tr').forEach((row) => {
       if (!['terverifikasi', 'diterima', 'tidak_diterima'].includes(row.dataset.status)) {
         const selectionButton = row.querySelector('[data-action="selection"]');
@@ -205,7 +234,7 @@
         }
       }
     });
-    document.title = 'Admin Dashboard | PPDB Smart';
+    document.title = `Dashboard ${role.charAt(0).toUpperCase() + role.slice(1)} | PPDB Smart`;
   }
 
   async function renderAdmin() {
@@ -221,7 +250,7 @@
     if (page === 'home') return renderHome();
     if (page === 'login' || page === 'register') return renderAuth(page);
     if (!state.user) return renderAuth('login');
-    if (page === 'admin' && state.user.role === 'admin') return renderAdmin();
+    if (page === 'admin' && ['admin', 'pegawai', 'pengurus'].includes(state.user.role)) return renderAdmin();
     if (page === 'student' && state.user.role === 'siswa') return renderStudent();
     toast('Halaman tersebut tidak tersedia untuk akun ini.', 'error');
     return renderHome();
@@ -242,7 +271,7 @@
         if (result.csrf) state.csrf = result.csrf;
         renderNav();
         toast(result.message);
-        await navigate(state.user.role === 'admin' ? 'admin' : 'student');
+        await navigate(dashboardPage());
       } else if (kind === 'application') {
         const mode = form.querySelector('[data-submit-mode="submit"]:focus') ? 'submit' : (document.activeElement?.dataset.submitMode || 'draft');
         const body = formObject(form);

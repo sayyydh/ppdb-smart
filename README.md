@@ -2,14 +2,13 @@
 
 ## Identitas
 
-- **Nama:** [Isi nama]
-- **NIM/NISN:** [Isi nomor identitas]
-- **Kelas:** [Isi kelas]
-- **Mata kuliah:** [Isi nama mata kuliah, jika diperlukan]
+- **Nama:** Gabriel Mesly Managam Siahaan
+- **NRP:** 5025251096
+- **Kelas:** Pemrograman Web B
 
 ## 1. Nama Proyek
 
-**PPDB Smart — Sistem Penerimaan Peserta Didik Baru**
+**PPDB Smart — Sistem Penerimaan Peserta Didik Baru (tambah fiture login multi peran)**
 
 ## 2. Deskripsi Proyek
 
@@ -28,7 +27,7 @@ Aplikasi dibuat dengan PHP native dan MySQL. Antarmuka responsif berbahasa Indon
 
 ### A. Pengelolaan Data
 
-- **Akun pengguna:** nama, email, kata sandi yang di-hash, dan peran siswa atau admin.
+- **Akun pengguna:** nama, email, kata sandi yang di-hash, dan peran siswa, admin, pegawai, atau pengurus.
 - **Periode pendaftaran:** nama periode, tanggal mulai dan selesai, serta status aktif/nonaktif.
 - **Jalur dan kuota:** pilihan jalur pendaftaran serta kuota masing-masing jalur untuk suatu periode.
 - **Data calon siswa:** nomor pendaftaran, identitas, alamat, data wali, jalur, periode, dan status.
@@ -48,7 +47,9 @@ Aplikasi dibuat dengan PHP native dan MySQL. Antarmuka responsif berbahasa Indon
 
 ### C. Autentikasi dan Keamanan
 
-- Login menggunakan session PHP; akses dashboard dibatasi menurut peran siswa atau admin.
+- Satu formulir login menggunakan session PHP dan mengarahkan siswa, admin, pegawai, serta pengurus ke dashboard sesuai peran.
+- Hak akses petugas diperiksa di server: admin mengelola seluruh proses; pegawai memeriksa dokumen dan memverifikasi pendaftaran; pengurus menetapkan dan mengumumkan hasil seleksi.
+- Registrasi publik hanya membuat akun siswa. Akun admin dibuat melalui CLI, sedangkan akun pegawai dan pengurus dibuat melalui CLI khusus.
 - Kata sandi disimpan menggunakan `password_hash` dan diverifikasi dengan `password_verify`.
 - Request yang mengubah data dilindungi token CSRF.
 - Query database menggunakan PDO dan prepared statement.
@@ -64,16 +65,18 @@ Aplikasi dibuat dengan PHP native dan MySQL. Antarmuka responsif berbahasa Indon
 
 ## 5. Fitur Utama
 
-1. **Registrasi dan login** untuk akun siswa, serta login admin.
+1. **Login multi-peran** untuk siswa, admin, pegawai, dan pengurus, dengan dashboard dan hak akses yang sesuai.
 2. **Informasi periode dan jalur pendaftaran** yang tersedia pada halaman utama.
 3. **Formulir pendaftaran bertahap** yang dapat disimpan sebagai draft.
 4. **Unggah dokumen persyaratan** dan pemantauan status pemeriksaan dokumen.
 5. **Dashboard siswa** untuk melihat pendaftaran, notifikasi, status, dan hasil seleksi yang telah diumumkan.
-6. **Dashboard admin** untuk melihat ringkasan pendaftar dan mengelola pendaftaran.
-7. **Pengelolaan periode dan kuota** untuk jalur pendaftaran yang tersedia melalui dashboard admin.
-8. **Pemeriksaan dokumen dan perubahan status** oleh admin, termasuk catatan status.
-9. **Penetapan dan pengumuman hasil seleksi** berdasarkan kuota yang dikelola admin.
-10. **Cetak bukti pendaftaran** atau simpan sebagai PDF melalui browser.
+6. **Dashboard admin** untuk mengelola seluruh proses PPDB.
+7. **Dashboard pegawai** untuk memeriksa dokumen dan memverifikasi pendaftaran.
+8. **Dashboard pengurus** untuk menetapkan dan mengumumkan hasil seleksi.
+9. **Pengelolaan periode dan kuota** untuk jalur pendaftaran yang tersedia melalui dashboard admin.
+10. **Pemeriksaan dokumen dan perubahan status** oleh admin atau pegawai, termasuk catatan status.
+11. **Penetapan dan pengumuman hasil seleksi** oleh admin atau pengurus, berdasarkan kuota yang dikelola admin.
+12. **Cetak bukti pendaftaran** atau simpan sebagai PDF melalui browser.
 
 ## 6. Desain UI/UX dan Screenshot
 
@@ -148,6 +151,8 @@ config/
 database/
   schema.sql           Skema tabel dan data awal jalur
   create_admin.php     CLI untuk membuat akun administrator
+  create_staff.php     CLI untuk membuat akun pegawai atau pengurus
+  migrate_user_roles.sql  Migrasi peran pada database yang sudah ada
 storage/
   uploads/             Penyimpanan dokumen privat
 screenshots/           Tempat menaruh screenshot README
@@ -161,7 +166,7 @@ Alur request: browser membuka `index.php`, JavaScript berkomunikasi dengan `api/
 
 1. Pasang XAMPP dengan PHP 8.1+ dan MySQL/MariaDB. Jalankan **Apache** dan **MySQL** dari XAMPP Control Panel.
 2. Salin folder proyek ke direktori web XAMPP, misalnya `C:\xampp\htdocs\ppdb-smart`. Sesuaikan path berikut jika XAMPP terpasang di lokasi lain.
-3. Buka `http://localhost/phpmyadmin`, pilih tab **SQL**, lalu jalankan isi file [`database/schema.sql`](database/schema.sql). File tersebut membuat database `ppdb_smart`, tabel, relasi, dan data awal jalur pendaftaran.
+3. Buka `http://localhost/phpmyadmin`, pilih tab **SQL**, lalu jalankan isi file [`database/schema.sql`](database/schema.sql). File tersebut membuat database `ppdb_smart`, tabel, relasi, dan data awal jalur pendaftaran. Jika database PPDB Smart sudah pernah dibuat, jalankan juga [`database/migrate_user_roles.sql`](database/migrate_user_roles.sql) untuk menambahkan peran pegawai dan pengurus.
 4. Periksa pengaturan database di [`config/config.php`](config/config.php). Nilai bawaan ditujukan untuk XAMPP standar: host `127.0.0.1`, port `3306`, database `ppdb_smart`, user `root`, dan password kosong.
 5. Pastikan ekstensi PHP `pdo_mysql` dan `fileinfo` aktif di `php.ini`, kemudian restart Apache jika ada perubahan.
 6. Buat akun admin melalui **Command Prompt**. Ganti path PHP dan folder proyek agar sesuai dengan instalasimu:
@@ -171,7 +176,13 @@ Alur request: browser membuka `index.php`, JavaScript berkomunikasi dengan `api/
    ```
 
    Password admin minimal 12 karakter.
-7. Buka `http://localhost/ppdb-smart/`, masuk sebagai admin, buat periode dan kuota jalur, lalu aktifkan periode agar calon siswa dapat mendaftar.
+7. Untuk membuat akun pegawai atau pengurus, jalankan perintah berikut dari **Command Prompt**. Gunakan salah satu peran `pegawai` atau `pengurus`:
+
+   ```bat
+   C:\xampp\php\php.exe C:\xampp\htdocs\ppdb-smart\database\create_staff.php "Petugas PPDB" petugas@example.com "GantiPasswordKuat123!" pegawai
+   ```
+
+8. Buka `http://localhost/ppdb-smart/`. Admin dapat membuat periode dan kuota jalur, lalu mengaktifkan periode agar calon siswa dapat mendaftar. Setelah masuk, setiap peran akan diarahkan ke dashboardnya.
 
 Alternatif untuk menjalankan proyek dari folder lain menggunakan server PHP bawaan:
 

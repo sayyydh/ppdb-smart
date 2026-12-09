@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
   nama VARCHAR(120) NOT NULL,
   email VARCHAR(190) NOT NULL UNIQUE,
   password VARCHAR(255) NOT NULL,
-  role ENUM('siswa','admin') NOT NULL DEFAULT 'siswa',
+  role ENUM('siswa','admin','pegawai','pengurus') NOT NULL DEFAULT 'siswa',
   dibuat_pada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 

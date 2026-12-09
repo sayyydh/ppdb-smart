@@ -266,7 +266,7 @@ try {
             $stmt = $pdo->prepare(
                 "SELECT d.path_file, d.mime_type, d.nama_file FROM dokumen_pendaftaran d
                  JOIN calon_siswa cs ON cs.id=d.calon_siswa_id
-                 WHERE d.id=? AND (?='admin' OR cs.user_id=?)"
+                 WHERE d.id=? AND (? IN ('admin','pegawai') OR cs.user_id=?)"
             );
             $stmt->execute([$docId, $user['role'], $user['id']]);
             $doc = $stmt->fetch();
@@ -286,7 +286,7 @@ try {
             exit;
 
         case 'admin/dashboard':
-            require_user('admin');
+            $dashboardUser = require_user(['admin', 'pegawai', 'pengurus']);
             $stats = $pdo->query(
                 "SELECT COUNT(*) AS total,
                  SUM(status='dikirim') AS menunggu,
@@ -294,32 +294,43 @@ try {
                  SUM(status='diterima') AS diterima
                  FROM calon_siswa"
             )->fetch();
+            $candidateFields = $dashboardUser['role'] === 'admin'
+                ? 'cs.id, cs.nomor_pendaftaran, cs.nama_lengkap, cs.nisn, cs.nik, cs.alamat, cs.nama_wali, cs.telepon_wali, cs.status, cs.dibuat_pada, cs.diperbarui_pada'
+                : 'cs.id, cs.nomor_pendaftaran, cs.nama_lengkap, cs.nisn, cs.status, cs.dibuat_pada, cs.diperbarui_pada';
+            $accountField = $dashboardUser['role'] === 'admin' ? 'u.email' : 'NULL AS email';
             $apps = $pdo->query(
-                'SELECT cs.id, cs.nomor_pendaftaran, cs.nama_lengkap, cs.nisn, cs.nik, cs.alamat, cs.nama_wali, cs.telepon_wali,
-                        cs.status, cs.dibuat_pada, cs.diperbarui_pada,
-                        jp.nama AS jalur_nama, pp.nama AS periode_nama, u.email
+                "SELECT {$candidateFields},
+                        jp.nama AS jalur_nama, pp.nama AS periode_nama, {$accountField},
+                        (SELECT COUNT(*) FROM dokumen_pendaftaran d WHERE d.calon_siswa_id=cs.id) AS document_count
                  FROM calon_siswa cs JOIN jalur_pendaftaran jp ON jp.id=cs.jalur_id
                  JOIN periode_pendaftaran pp ON pp.id=cs.periode_id JOIN users u ON u.id=cs.user_id
-                 ORDER BY cs.dibuat_pada DESC'
+                 ORDER BY cs.dibuat_pada DESC"
             )->fetchAll();
-            $docs = $pdo->query(
-                'SELECT d.id, d.calon_siswa_id, d.jenis, d.nama_file, d.status, d.catatan, cs.nama_lengkap
-                 FROM dokumen_pendaftaran d JOIN calon_siswa cs ON cs.id=d.calon_siswa_id ORDER BY d.diunggah_pada DESC'
-            )->fetchAll();
-            $periods = $pdo->query(
-                'SELECT pp.*, (SELECT COUNT(*) FROM calon_siswa cs WHERE cs.periode_id=pp.id) AS jumlah_pendaftar
-                 FROM periode_pendaftaran pp ORDER BY pp.mulai DESC'
-            )->fetchAll();
-            $quotas = $pdo->query(
-                'SELECT q.id, q.periode_id, q.jalur_id, q.kuota, pp.nama AS periode_nama, jp.nama AS jalur_nama,
-                        (SELECT COUNT(*) FROM hasil_seleksi hs JOIN calon_siswa cs ON cs.id=hs.calon_siswa_id WHERE cs.periode_id=q.periode_id AND cs.jalur_id=q.jalur_id AND hs.hasil="diterima") AS terisi
-                 FROM kuota_pendaftaran q JOIN periode_pendaftaran pp ON pp.id=q.periode_id
-                 JOIN jalur_pendaftaran jp ON jp.id=q.jalur_id'
-            )->fetchAll();
+            $docs = [];
+            $periods = [];
+            $quotas = [];
+            if ($dashboardUser['role'] !== 'pengurus') {
+                $docs = $pdo->query(
+                    'SELECT d.id, d.calon_siswa_id, d.jenis, d.nama_file, d.status, d.catatan, cs.nama_lengkap
+                     FROM dokumen_pendaftaran d JOIN calon_siswa cs ON cs.id=d.calon_siswa_id ORDER BY d.diunggah_pada DESC'
+                )->fetchAll();
+            }
+            if ($dashboardUser['role'] !== 'pegawai') {
+                $periods = $pdo->query(
+                    'SELECT pp.*, (SELECT COUNT(*) FROM calon_siswa cs WHERE cs.periode_id=pp.id) AS jumlah_pendaftar
+                     FROM periode_pendaftaran pp ORDER BY pp.mulai DESC'
+                )->fetchAll();
+                $quotas = $pdo->query(
+                    'SELECT q.id, q.periode_id, q.jalur_id, q.kuota, pp.nama AS periode_nama, jp.nama AS jalur_nama,
+                            (SELECT COUNT(*) FROM hasil_seleksi hs JOIN calon_siswa cs ON cs.id=hs.calon_siswa_id WHERE cs.periode_id=q.periode_id AND cs.jalur_id=q.jalur_id AND hs.hasil="diterima") AS terisi
+                     FROM kuota_pendaftaran q JOIN periode_pendaftaran pp ON pp.id=q.periode_id
+                     JOIN jalur_pendaftaran jp ON jp.id=q.jalur_id'
+                )->fetchAll();
+            }
             json_response(['stats' => $stats, 'applications' => $apps, 'documents' => $docs, 'periods' => $periods, 'quotas' => $quotas]);
 
         case 'admin/document':
-            $admin = require_user('admin');
+            $admin = require_user(['admin', 'pegawai']);
             if ($method !== 'POST') {
                 json_response(['error' => 'Metode tidak diizinkan.'], 405);
             }
@@ -348,7 +359,7 @@ try {
             json_response(['message' => 'Status dokumen berhasil diperbarui.']);
 
         case 'admin/verify':
-            $admin = require_user('admin');
+            $admin = require_user(['admin', 'pegawai']);
             if ($method !== 'POST') {
                 json_response(['error' => 'Metode tidak diizinkan.'], 405);
             }
@@ -456,7 +467,7 @@ try {
             json_response(['message' => 'Periode dan kuota berhasil disimpan.'], 201);
 
         case 'admin/selection':
-            $admin = require_user('admin');
+            $admin = require_user(['admin', 'pengurus']);
             if ($method !== 'POST') {
                 json_response(['error' => 'Metode tidak diizinkan.'], 405);
             }
@@ -504,7 +515,7 @@ try {
             json_response(['message' => 'Hasil seleksi tersimpan. Umumkan hasil agar dapat dilihat pendaftar.']);
 
         case 'admin/publish':
-            require_user('admin');
+            require_user(['admin', 'pengurus']);
             if ($method !== 'POST') {
                 json_response(['error' => 'Metode tidak diizinkan.'], 405);
             }
