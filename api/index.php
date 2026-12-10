@@ -537,6 +537,81 @@ try {
             $pdo->commit();
             json_response(['message' => 'Hasil seleksi periode ini telah diumumkan.']);
 
+        case 'admin/report-pdf':
+            require_user(['admin', 'pegawai', 'pengurus']);
+            if ($method !== 'GET') {
+                json_response(['error' => 'Metode tidak diizinkan.'], 405);
+            }
+            $fpdf = dirname(__DIR__) . '/vendor/fpdf/fpdf.php';
+            if (!is_file($fpdf)) {
+                json_response(['error' => 'Library FPDF belum tersedia.'], 500);
+            }
+            require_once $fpdf;
+
+            $rows = $pdo->query(
+                "SELECT cs.nomor_pendaftaran, cs.nama_lengkap, cs.nisn, cs.status, cs.dibuat_pada,
+                        jp.nama AS jalur_nama, pp.nama AS periode_nama
+                 FROM calon_siswa cs
+                 JOIN jalur_pendaftaran jp ON jp.id=cs.jalur_id
+                 JOIN periode_pendaftaran pp ON pp.id=cs.periode_id
+                 ORDER BY cs.dibuat_pada DESC"
+            )->fetchAll();
+            $statusLabels = [
+                'draft' => 'Draft',
+                'dikirim' => 'Menunggu verifikasi',
+                'terverifikasi' => 'Terverifikasi',
+                'ditolak' => 'Perlu diperbaiki',
+                'diterima' => 'Diterima',
+                'tidak_diterima' => 'Tidak diterima',
+            ];
+            $text = static function (mixed $value): string {
+                $value = (string) ($value ?? '');
+                $converted = function_exists('iconv') ? iconv('UTF-8', 'windows-1252//TRANSLIT', $value) : $value;
+                return $converted === false ? $value : $converted;
+            };
+
+            $pdf = new FPDF('L', 'mm', 'A4');
+            $pdf->SetMargins(10, 10, 10);
+            $pdf->SetAutoPageBreak(true, 12);
+            $pdf->AddPage();
+            $pdf->SetFont('Arial', 'B', 16);
+            $pdf->Cell(277, 8, $text('LAPORAN PENDAFTARAN PPDB SMART'), 0, 1, 'C');
+            $pdf->SetFont('Arial', '', 9);
+            $pdf->Cell(277, 6, $text('Dicetak: ' . date('d/m/Y H:i')), 0, 1, 'C');
+            $pdf->Ln(3);
+            $pdf->SetFillColor(37, 99, 235);
+            $pdf->SetTextColor(255, 255, 255);
+            $pdf->SetFont('Arial', 'B', 8);
+            $pdf->Cell(34, 8, $text('Nomor'), 1, 0, 'C', true);
+            $pdf->Cell(65, 8, $text('Nama calon siswa'), 1, 0, 'C', true);
+            $pdf->Cell(28, 8, $text('NISN'), 1, 0, 'C', true);
+            $pdf->Cell(40, 8, $text('Jalur'), 1, 0, 'C', true);
+            $pdf->Cell(45, 8, $text('Periode'), 1, 0, 'C', true);
+            $pdf->Cell(38, 8, $text('Status'), 1, 0, 'C', true);
+            $pdf->Cell(27, 8, $text('Tanggal'), 1, 1, 'C', true);
+
+            $pdf->SetTextColor(23, 35, 59);
+            $pdf->SetFont('Arial', '', 7);
+            $fill = false;
+            foreach ($rows as $row) {
+                $pdf->SetFillColor(247, 248, 251);
+                $created = date('d/m/Y', strtotime((string) $row['dibuat_pada']));
+                $pdf->Cell(34, 7, $text($row['nomor_pendaftaran']), 1, 0, 'L', $fill);
+                $pdf->Cell(65, 7, $text(substr((string) $row['nama_lengkap'], 0, 38)), 1, 0, 'L', $fill);
+                $pdf->Cell(28, 7, $text($row['nisn']), 1, 0, 'C', $fill);
+                $pdf->Cell(40, 7, $text($row['jalur_nama']), 1, 0, 'L', $fill);
+                $pdf->Cell(45, 7, $text($row['periode_nama']), 1, 0, 'L', $fill);
+                $pdf->Cell(38, 7, $text($statusLabels[$row['status']] ?? $row['status']), 1, 0, 'L', $fill);
+                $pdf->Cell(27, 7, $text($created), 1, 1, 'C', $fill);
+                $fill = !$fill;
+            }
+
+            $pdf->Ln(3);
+            $pdf->SetFont('Arial', 'I', 8);
+            $pdf->Cell(277, 6, $text('Total pendaftar: ' . count($rows)), 0, 0, 'R');
+            $pdf->Output('D', 'laporan-ppdb-' . date('Y-m-d') . '.pdf');
+            exit;
+
         default:
             json_response(['error' => 'Endpoint tidak ditemukan.'], 404);
     }
