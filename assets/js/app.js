@@ -81,8 +81,8 @@
         <div class="container hero-grid">
           <div class="hero-copy">
             <div class="eyebrow"><span class="pulse-dot"></span> PENERIMAAN PESERTA DIDIK BARU</div>
-            <h1>Langkah awal untuk <span>masa depan</span> yang hebat.</h1>
-            <p class="hero-lead">Daftar sekolah dengan proses yang lebih sederhana. Isi formulir, unggah berkas, dan pantau hasil seleksi dalam satu tempat.</p>
+            <h1>Mulai langkahmu menuju <span>masa depan.</span></h1>
+            <p class="hero-lead">Satu ruang untuk mendaftar, melengkapi berkas, dan mengikuti proses penerimaan tanpa ribet.</p>
             <div class="hero-actions">
               <a class="btn btn-primary btn-lg" href="#" data-page="${state.user ? dashboardPage() : 'register'}">Mulai pendaftaran ${icon('fa-arrow-right')}</a>
               <a class="btn btn-link btn-lg" href="#requirements" data-page="home">Pelajari persyaratan</a>

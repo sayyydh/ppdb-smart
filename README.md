@@ -9,13 +9,13 @@
 
 ## 1. Nama Proyek
 
-**PPDB Smart — Sistem Penerimaan Peserta Didik Baru (tambah fiture login multi peran)**
+**PPDB Smart — Platform Penerimaan Peserta Didik Baru**
 
 ## 2. Deskripsi Proyek
 
-PPDB Smart adalah aplikasi web untuk mengelola proses penerimaan peserta didik baru. Calon siswa dapat membuat akun, mengisi formulir pendaftaran, mengunggah dokumen persyaratan, dan memantau status serta pengumuman hasil seleksi. Admin mengelola periode dan kuota pendaftaran, memeriksa dokumen, memproses pendaftaran, serta mengumumkan hasil seleksi.
+PPDB Smart membantu sekolah mengelola penerimaan peserta didik baru melalui satu aplikasi. Calon siswa dapat membuat akun, mengisi dan menyimpan formulir, mengunggah dokumen, lalu memantau verifikasi dan hasil seleksi. Petugas sekolah mengelola periode pendaftaran, kuota, dokumen, dan pengumuman sesuai dengan peran masing-masing.
 
-Aplikasi dibuat dengan PHP native dan MySQL. Antarmuka responsif berbahasa Indonesia berkomunikasi dengan REST API JSON untuk mengambil dan mengubah data.
+Dibangun dengan PHP native, MySQL/MariaDB, dan antarmuka responsif berbahasa Indonesia, aplikasi ini menggunakan API JSON untuk menghubungkan halaman web dengan data pendaftaran. Hasil seleksi ditampilkan setelah diumumkan oleh petugas; aplikasi tidak menentukan hasil secara otomatis.
 
 ## 3. Tujuan Proyek
 
@@ -79,42 +79,21 @@ Aplikasi dibuat dengan PHP native dan MySQL. Antarmuka responsif berbahasa Indon
 11. **Penetapan dan pengumuman hasil seleksi** oleh admin atau pengurus, berdasarkan kuota yang dikelola admin.
 12. **Cetak bukti pendaftaran** atau simpan sebagai PDF melalui browser.
 
-## 6. Desain UI/UX dan Screenshot
+## 6. Tampilan Aplikasi
 
-Letakkan screenshot yang kamu ambil secara manual di folder **`screenshots/`** pada direktori utama proyek. Gunakan nama file berikut agar gambar langsung tampil di README:
+Berikut tampilan beranda dan halaman autentikasi pada versi terbaru:
 
-### A. Halaman Utama
+### Beranda
 
-<img width="2846" height="1466" alt="image" src="https://github.com/user-attachments/assets/f8a1730f-3937-445f-a6f7-382efa534df1" />
-<img width="2840" height="1448" alt="image" src="https://github.com/user-attachments/assets/045a4414-606f-4470-9fd4-03bc6439b032" />
-<img width="2846" height="1304" alt="image" src="https://github.com/user-attachments/assets/99890d80-5259-47d4-b7a4-89b1438d848e" />
-<img width="2850" height="1476" alt="image" src="https://github.com/user-attachments/assets/83e25278-5474-43b7-a3c3-57b21ed66b99" />
+![Beranda PPDB Smart](screenshots/01-home.png)
 
+### Masuk
 
-Menampilkan navigasi, informasi periode dan jalur pendaftaran, persyaratan, serta ringkasan alur pendaftaran.
+![Form masuk PPDB Smart](screenshots/02-login.png)
 
-### B. Halaman Masuk dan Registrasi
+### Buat akun
 
-<img width="2840" height="1364" alt="image" src="https://github.com/user-attachments/assets/a5bce3b6-5d51-41df-ac9d-d69c99ea6eea" />
-
-Halaman autentikasi menyediakan formulir masuk dan pembuatan akun calon siswa.
-
-### C. Dashboard dan Formulir Calon Siswa
-
-Masuk
-![Screenshot dashboard dan formulir calon siswa](screenshots/03-dashboard-siswa.png)
-Registrasi
-<img width="2848" height="1458" alt="image" src="https://github.com/user-attachments/assets/f73c9959-1354-48da-89ec-fcff596b2846" />
-
-Menampilkan data pendaftaran, formulir calon siswa, unggah dokumen, notifikasi, serta status dan hasil seleksi.
-
-### D. Dashboard Admin
-
-<img width="2846" height="1434" alt="image" src="https://github.com/user-attachments/assets/4ac68181-51b2-43b7-9c1a-dad0dcec0732" />
-
-Menampilkan ringkasan pendaftar dan pengelolaan periode, kuota, dokumen, status pendaftaran, serta hasil seleksi.
-
-> **Cara menambahkan screenshot:** simpan gambar dengan nama file yang tertera di atas ke folder `screenshots/`. Contoh: `screenshots/01-beranda.png`. Jika nama file berbeda, sesuaikan alamat gambar pada README.
+![Form registrasi PPDB Smart](screenshots/03-register.png)
 
 ## 7. Rancangan Basis Data
 
@@ -163,7 +142,7 @@ database/
   migrate_user_roles.sql  Migrasi peran pada database yang sudah ada
 storage/
   uploads/             Penyimpanan dokumen privat
-screenshots/           Tempat menaruh screenshot README
+screenshots/           Screenshot beranda dan halaman autentikasi
 index.php              Halaman utama aplikasi
 router.php             Proteksi direktori privat untuk server PHP bawaan
 ```
