@@ -2,10 +2,9 @@
 
 ## Identitas
 
-- **Nama:** Gabriel Mesly Managam Siahaan
-- **NRP:** 5025251096
+- **Nama:** Sayyidah Fatimah A. R.
+- **NRP:** 5025251223
 - **Kelas:** Pemrograman Web B
-- **Mata kuliah:** Pweb
 
 ## 1. Nama Proyek
 
