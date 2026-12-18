@@ -192,3 +192,8 @@ Tanpa konfigurasi endpoint, email tidak dikirim. Jika provider gagal, kegagalan 
 - Jalur pendaftaran awal yang tersedia adalah Zonasi, Prestasi, dan Afirmasi. Admin dapat mengatur periode serta kuota melalui aplikasi.
 - Dokumen yang diperlukan adalah akta kelahiran, kartu keluarga, dan pas foto dalam format PDF, JPG, atau PNG; ukuran maksimal masing-masing 5 MB.
 - Sebelum digunakan di lingkungan produksi, atur kredensial database yang aman, aktifkan HTTPS, dan pastikan `storage/uploads` tidak dapat diakses langsung oleh web server.
+
+#12 Fitur Unduh laporan PDF:
+<img width="2842" height="1454" alt="image" src="https://github.com/user-attachments/assets/93747f39-28a9-4416-9c44-d05963f88a48" />
+<img width="2830" height="1440" alt="image" src="https://github.com/user-attachments/assets/e0ed6e2f-5610-4f29-846f-0b07c9068030" />
+
